@@ -2,6 +2,8 @@ services:
   ping-monitor:
     build: .
     restart: unless-stopped
+    # small init to handle zombie processes (needed for mtr)
+    init: true
     # Add only if required
     # cap_add:
     #  - NET_RAW

@@ -239,7 +239,15 @@ A command failure or unsuccessful sample contributes to loss. Command errors are
 
 The value of `global_config.influx.measurement` is used as the measurement name for every written sample.
 
-Common tags are `target`, `name`, `type`, and `resolved_ip` (the IP address to which the target resolves).
+Common tags are `target`, `name`, `type`, and `resolved_ip`. What `resolved_ip` holds depends on the probe:
+
+| Probe | `resolved_ip` |
+|---|---|
+| `curl`, `icmp_ping`, `tcp_ping` | IP address the target resolves to |
+| `dns` | Value returned by the queried nameserver, not the nameserver's own address |
+| `traceroute_icmp`, `traceroute_tcp` | IP address of the hop |
+
+For `dns` probes, the value is taken from the first answer line of the last attempt, and only for `A` and `AAAA` queries. If that line is a `CNAME`, the value is a hostname instead of an IP address. The tag is omitted when empty, for example if the last attempt failed or for other record types. Because InfluxDB creates a series for each distinct tag value, a name with rotating answers produces several series: group by `name` to see them together.
 
 All probes emit `loss_percent` and, when at least one response exists, emit `latency_min_ms`, `latency_max_ms`, and `latency_mean_ms`. Non-traceroute probes also emit `latency_median_ms`.
 

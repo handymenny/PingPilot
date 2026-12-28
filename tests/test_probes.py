@@ -191,6 +191,24 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(fields["loss_percent"], 100.0)
         self.assertNotIn("error", fields)
 
+    def test_tcp_command_timeout_includes_delays(self) -> None:
+        target = TargetConfig(
+            name="tcp",
+            target="127.0.0.1",
+            timeout_seconds=3,
+            count=3,
+            minimum_delay_per_ping_seconds=5,
+        )
+        result = type(
+            "TcpResult", (), {"stdout": "20 ms", "stderr": "", "returncode": 0}
+        )()
+        with patch.object(tcp.shutil, "which", return_value="tcpping"), patch(
+            "monitoring.probes.tcp.run_process", return_value=result
+        ) as run:
+            probes.probe_tcp(target, ProbeConfig(type="tcp_ping", port=443))
+
+        self.assertEqual(run.call_args.kwargs["timeout"], 20)
+
     def test_dns_uses_kdig_query_time(self) -> None:
         result = type(
             "DnsResult",

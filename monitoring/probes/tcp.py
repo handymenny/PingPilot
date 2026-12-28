@@ -66,7 +66,10 @@ class TcpProbe:
                 command,
                 capture_output=True,
                 text=True,
-                timeout=timeout * target_cfg.count + 1,
+                timeout=timeout * target_cfg.count
+                + target_cfg.minimum_delay_per_ping_seconds
+                * max(0, target_cfg.count - 1)
+                + 1,
                 check=False,
             )  # nosec B603
             output = result.stdout + result.stderr

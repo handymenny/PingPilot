@@ -209,6 +209,24 @@ class ProbeTests(unittest.TestCase):
 
         self.assertEqual(run.call_args.kwargs["timeout"], 20)
 
+    def test_traceroute_command_timeout_includes_delays_and_grace(self) -> None:
+        target = TargetConfig(
+            name="trace",
+            target="127.0.0.1",
+            timeout_seconds=3,
+            count=3,
+            minimum_delay_per_ping_seconds=5,
+        )
+        result = type("MtrResult", (), {"stdout": "", "stderr": "", "returncode": 0})()
+        with patch.object(traceroute.shutil, "which", return_value="mtr"), patch(
+            "monitoring.probes.traceroute.run_process", return_value=result
+        ) as run:
+            probes.probe_traceroute(
+                target, ProbeConfig(type="traceroute_icmp", max_hops=1), tcp=False
+            )
+
+        self.assertEqual(run.call_args.kwargs["timeout"], 30)
+
     def test_dns_uses_kdig_query_time(self) -> None:
         result = type(
             "DnsResult",

@@ -121,7 +121,7 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(fields["loss_percent"], 0.0)
         self.assertEqual(
             run.call_args.args[0],
-            ["tcpping", "-w", "3", "-r", "0", "-x", "1", "127.0.0.1", "443"],
+            ["tcpping", "-n", "-w", "3", "-r", "0", "-x", "1", "127.0.0.1", "443"],
         )
 
     def test_tcp_delegates_repetitions_and_delay_to_tcpping(self) -> None:
@@ -152,7 +152,7 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(fields["loss_percent"], 0.0)
         self.assertEqual(
             run.call_args.args[0],
-            ["tcpping", "-w", "2", "-r", "0.5", "-x", "2", "127.0.0.1", "443"],
+            ["tcpping", "-n", "-w", "2", "-r", "0.5", "-x", "2", "127.0.0.1", "443"],
         )
 
     def test_icmp_does_not_report_latency_for_lost_pings(self) -> None:

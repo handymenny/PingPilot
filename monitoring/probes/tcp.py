@@ -49,6 +49,8 @@ class TcpProbe:
 
         command = [
             tcpping,
+            # no reverse DNS: a slow system resolver would get tcpping killed
+            "-n",
             "-w",
             str(timeout),
             "-r",

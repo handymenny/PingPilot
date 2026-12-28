@@ -41,11 +41,14 @@ def _run_curl(target_cfg: TargetConfig, probe: CurlProbe) -> list[Sample]:
         curl_path,
         "--silent",
         "--show-error",
-        "--request",
-        probe.method,
         "--max-time",
         str(timeout),
     ]
+    # --request HEAD would make curl wait for a body that never comes
+    if probe.method.upper() == "HEAD":
+        command.append("--head")
+    else:
+        command.extend(["--request", probe.method])
     if probe.user_agent is not None:
         command.extend(["--user-agent", probe.user_agent])
     if target_cfg.ip_version == 6:
@@ -65,6 +68,7 @@ def _run_curl(target_cfg: TargetConfig, probe: CurlProbe) -> list[Sample]:
         status_code = 0
         content = ""
         latency = None
+        completed = False
         try:
             result = run_process(
                 command + ["--write-out", "\n%{http_code}\n%{time_total}"],
@@ -72,6 +76,7 @@ def _run_curl(target_cfg: TargetConfig, probe: CurlProbe) -> list[Sample]:
                 text=True,
                 timeout=timeout + 1,
                 check=False,
+                errors="replace",
             )  # nosec B603
             body, status_line, timing_line = (
                 result.stdout.rsplit("\n", 2)
@@ -79,6 +84,7 @@ def _run_curl(target_cfg: TargetConfig, probe: CurlProbe) -> list[Sample]:
                 else ("", "0", "")
             )
             content = body
+            completed = result.returncode == 0
             status_code = int(status_line.strip() or 0)
             latency = float(timing_line.strip()) * 1000 if timing_line.strip() else None
             if result.returncode != 0:
@@ -97,6 +103,7 @@ def _run_curl(target_cfg: TargetConfig, probe: CurlProbe) -> list[Sample]:
         fields: dict[str, Scalar] = {}
         if probe.expected_status is not None:
             loss = status_code != probe.expected_status or not content_match
+        loss = loss or not completed
         latencies.append(latency)
         losses.append(loss)
         if (

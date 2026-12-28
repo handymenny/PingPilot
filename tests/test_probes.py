@@ -250,6 +250,31 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][-1], "192.0.2.10")
         self.assertEqual(samples[0].fields["host"], "example.com")
 
+    def _curl(self, probe: ProbeConfig, returncode: int = 0):
+        result = type(
+            "CurlResult",
+            (),
+            {"stdout": "\n200\n0.01", "stderr": "", "returncode": returncode},
+        )()
+        target = TargetConfig(name="web", target="http://127.0.0.1/")
+        with patch.object(curl.shutil, "which", return_value="curl"), patch(
+            "monitoring.probes.curl.run_process", return_value=result
+        ) as run:
+            fields = probes.probe_curl(target, probe)[0].fields
+        return fields, run.call_args
+
+    def test_curl_incomplete_transfer_is_loss(self) -> None:
+        fields, _ = self._curl(ProbeConfig(type="curl", expected_status=200), 28)
+
+        self.assertEqual(fields["loss_percent"], 100.0)
+
+    def test_curl_uses_head_option_and_tolerates_any_encoding(self) -> None:
+        _, call = self._curl(ProbeConfig(type="curl", method="HEAD"))
+
+        self.assertIn("--head", call.args[0])
+        self.assertNotIn("--request", call.args[0])
+        self.assertEqual(call.kwargs["errors"], "replace")
+
     def _traceroute(self, stdout: str):
         result = type(
             "MtrResult", (), {"stdout": stdout, "stderr": "", "returncode": 0}

@@ -45,6 +45,7 @@ def run(
     text: bool,
     timeout: float,
     check: bool,
+    errors: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     if os.name == "nt":
         process = subprocess.Popen(
@@ -52,6 +53,7 @@ def run(
             stdout=subprocess.PIPE if capture_output else None,
             stderr=subprocess.PIPE if capture_output else None,
             text=text,
+            errors=errors,
             creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
         )  # nosec B603
     else:
@@ -60,6 +62,7 @@ def run(
             stdout=subprocess.PIPE if capture_output else None,
             stderr=subprocess.PIPE if capture_output else None,
             text=text,
+            errors=errors,
             start_new_session=True,
         )  # nosec B603
     with _process_lock:

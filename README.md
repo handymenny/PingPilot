@@ -3,7 +3,7 @@
 PingPilot is a YAML-configured active network monitor compatible with InfluxDB. 
 It runs DNS, HTTP(S), ICMP, TCP-connect, and traceroute probes, then writes aggregated measurements to InfluxDB through the v1 HTTP line-protocol API.
 
-> **Note:** This is early-stage software written with extensive use of LLM support. Use at your own risk. IPv6 support and traceroute probes are not tested.
+> **Note:** This is early-stage software written with extensive use of LLM support. Use at your own risk. IPv6 support is not tested.
 
 ## Features
 

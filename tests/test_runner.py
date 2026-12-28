@@ -34,7 +34,7 @@ class RunnerTests(unittest.TestCase):
             probe=ProbeConfig(type="traceroute_icmp", max_hops=10, first_ttl=4),
         )
 
-        self.assertEqual(estimated_target_duration(target), 28)
+        self.assertEqual(estimated_target_duration(target), 36)
 
     def test_schedule_validation_accounts_for_count_timeout_and_delay(self) -> None:
         target = TargetConfig(

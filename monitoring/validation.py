@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .models import MonitorConfig, TargetConfig
+from .probes.traceroute import traceroute_time_limit
 
 # limit max hops to a reasonable number for schedule validation, even if the probe config allows more
 MAX_VALIDATION_HOPS = 20
@@ -18,10 +19,8 @@ def estimated_target_duration(target: TargetConfig) -> float:
             min(probe.max_hops, MAX_VALIDATION_HOPS) - probe.first_ttl + 1,
             0,
         )
-        attempts_per_run = measured_hops * target.count
-    else:
-        attempts_per_run = target.count
-    total_attempts = attempts_per_run
+        return traceroute_time_limit(target, measured_hops)
+    total_attempts = target.count
     # Delay is included in the timeout budget unless the configured delay is longer.
     inter_attempt_time = max(0, total_attempts - 1) * max(
         timeout, target.minimum_delay_per_ping_seconds

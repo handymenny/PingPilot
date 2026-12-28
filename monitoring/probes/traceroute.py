@@ -13,6 +13,17 @@ from .probe_common import resolved_ip
 LOG = logging.getLogger(__name__)
 
 
+def traceroute_time_limit(target: TargetConfig, measured_hops: int) -> float:
+    """Return how long mtr may run before it is killed."""
+    # mtr also waits one interval (default 1s) per cycle and a 5s grace period
+    return (
+        target.timeout_seconds * target.count * measured_hops
+        + max(target.minimum_delay_per_ping_seconds, 1) * target.count
+        + 5
+        + 1
+    )
+
+
 @dataclass(frozen=True)
 class TracerouteProbe:
     tcp: bool = False
@@ -85,11 +96,7 @@ def _run_traceroute(target: TargetConfig, probe: TracerouteProbe) -> list[Sample
             command,
             capture_output=True,
             text=True,
-            # mtr also waits one interval (default 1s) per cycle and a 5s grace period
-            timeout=timeout * target.count * measured_hops
-            + max(target.minimum_delay_per_ping_seconds, 1) * target.count
-            + 5
-            + 1,
+            timeout=traceroute_time_limit(target, measured_hops),
             check=False,
         )  # nosec B603
     except Exception as exc:

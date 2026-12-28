@@ -30,29 +30,29 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.targets[2].count, 3)
         self.assertEqual(config.targets[2].minimum_delay_per_ping_seconds, 1)
 
-        def test_target_names_must_be_unique(self) -> None:
-            path = Path("tests/duplicate-names-config.yaml")
-            path.write_text(
-                """
+    def test_target_names_must_be_unique(self) -> None:
+        path = Path("tests/duplicate-names-config.yaml")
+        path.write_text(
+            """
 global_config:
     influx:
         url: http://localhost:8086
         database: monitoring
 targets:
     - name: duplicate
-        target: example.com
-        probe_type: icmp_ping
+      target: example.com
+      probe_type: icmp_ping
     - name: duplicate
-        target: 1.1.1.1
-        probe_type: icmp_ping
+      target: 1.1.1.1
+      probe_type: icmp_ping
 """,
-                encoding="utf-8",
-            )
-            try:
-                with self.assertRaisesRegex(ValueError, "target names must be unique"):
-                    load_config(path)
-            finally:
-                path.unlink()
+            encoding="utf-8",
+        )
+        try:
+            with self.assertRaisesRegex(ValueError, "target names must be unique"):
+                load_config(path)
+        finally:
+            path.unlink()
 
     def test_ipv6_is_propagated_to_targets(self) -> None:
         path = Path("tests/ipv6-config.yaml")

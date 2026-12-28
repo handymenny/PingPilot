@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from ..models import ProbeConfig, Sample, Scalar, TargetConfig, base_tags, sample
 from ..process import run as run_process
+from .probe_common import resolved_ip
 
 
 LOG = logging.getLogger(__name__)
@@ -71,7 +72,14 @@ def _run_traceroute(target: TargetConfig, probe: TracerouteProbe) -> list[Sample
         command.extend(["--tcp", "--port", str(port)])
     if target.ip_version == 6:
         command.append("--inet6")
-    command.append(destination)
+    ip = resolved_ip(destination, target.global_dns_cfg, target.ip_version)
+    if not ip:
+        LOG.warning(
+            "traceroute probe for %s: could not resolve hostname, "
+            "passing hostname directly",
+            destination,
+        )
+    command.append(ip or destination)
     try:
         result = run_process(
             command,

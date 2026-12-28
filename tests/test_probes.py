@@ -227,6 +227,29 @@ class ProbeTests(unittest.TestCase):
 
         self.assertEqual(run.call_args.kwargs["timeout"], 30)
 
+    def test_traceroute_passes_resolved_ip_to_mtr(self) -> None:
+        target = TargetConfig(name="trace", target="example.com")
+        result = type(
+            "MtrResult",
+            (),
+            {
+                "stdout": "Hop,Ip,Asn,Loss%,Best,Avg,Wrst\n1,192.0.2.1,AS1,0,1,1,1\n",
+                "stderr": "",
+                "returncode": 0,
+            },
+        )()
+        with patch.object(
+            traceroute, "resolved_ip", return_value="192.0.2.10"
+        ), patch.object(traceroute.shutil, "which", return_value="mtr"), patch(
+            "monitoring.probes.traceroute.run_process", return_value=result
+        ) as run:
+            samples = probes.probe_traceroute(
+                target, ProbeConfig(type="traceroute_icmp"), tcp=False
+            )
+
+        self.assertEqual(run.call_args.args[0][-1], "192.0.2.10")
+        self.assertEqual(samples[0].fields["host"], "example.com")
+
     def test_dns_uses_kdig_query_time(self) -> None:
         result = type(
             "DnsResult",

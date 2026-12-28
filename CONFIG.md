@@ -43,7 +43,7 @@ targets: []
 | `database` | Database used by the InfluxDB v1 write endpoint |
 | `username` | Optional HTTP-authentication username |
 | `password` | Optional HTTP-authentication password |
-| `measurement` | Base measurement name; PingPilot appends the probe type |
+| `measurement` | Measurement name used for every sample; the probe type is stored in the `type` tag |
 | `verify_tls` | Enables or disables TLS certificate verification for an HTTPS InfluxDB endpoint |
 
 PingPilot writes to `POST /write?db=<database>&precision=ns`. This works with InfluxDB 1.x and with InfluxDB 2.x only when its v1 compatibility API is configured.

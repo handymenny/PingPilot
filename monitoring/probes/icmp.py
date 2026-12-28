@@ -12,7 +12,7 @@ from ..models import (
     base_tags,
     sample,
 )
-from .probe_common import latency_fields, resolved_ip
+from .probe_common import latency_fields, ping_time_limit, resolved_ip
 from ..process import run as run_process
 
 
@@ -98,7 +98,7 @@ def _run_icmp(
         command,
         capture_output=True,
         text=True,
-        timeout=timeout * count + interval * max(0, count - 1) + 1,
+        timeout=ping_time_limit(timeout, count, interval),
         check=False,
     )  # nosec B603
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from .models import MonitorConfig, TargetConfig
+from .probes.probe_common import ping_time_limit
 from .probes.traceroute import traceroute_time_limit
 
 # limit max hops to a reasonable number for schedule validation, even if the probe config allows more
@@ -20,6 +21,10 @@ def estimated_target_duration(target: TargetConfig) -> float:
             0,
         )
         return traceroute_time_limit(target, measured_hops)
+    if probe.type in {"icmp_ping", "tcp_ping"}:
+        return ping_time_limit(
+            timeout, target.count, target.minimum_delay_per_ping_seconds
+        )
     total_attempts = target.count
     # Delay is included in the timeout budget unless the configured delay is longer.
     inter_attempt_time = max(0, total_attempts - 1) * max(

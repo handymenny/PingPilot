@@ -11,6 +11,11 @@ from ..process import run as run_process
 LOG = logging.getLogger(__name__)
 
 
+def ping_time_limit(timeout: float, count: int, delay: float) -> float:
+    """Return how long fping or tcpping may run before it is killed."""
+    return timeout * count + delay * max(0, count - 1) + 1
+
+
 def latency_fields(
     latencies: list[float | None], losses: list[bool]
 ) -> dict[str, Scalar]:

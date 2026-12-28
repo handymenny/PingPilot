@@ -47,11 +47,11 @@ class RunnerTests(unittest.TestCase):
         )
         config = MonitorConfig(
             influx=InfluxConfig(url="http://localhost:8086", database="monitoring"),
-            scheduler=SchedulerConfig(interval_seconds=10),
+            scheduler=SchedulerConfig(interval_seconds=15),
             targets=(target,),
         )
 
-        self.assertEqual(estimated_target_duration(target), 9)
+        self.assertEqual(estimated_target_duration(target), 12)
         self.assertIn("within the global interval", validate_schedule(config)[0])
 
         longer_delay_target = TargetConfig(
@@ -62,7 +62,17 @@ class RunnerTests(unittest.TestCase):
             minimum_delay_per_ping_seconds=3,
             probe=ProbeConfig(type="icmp_ping"),
         )
-        self.assertEqual(estimated_target_duration(longer_delay_target), 7)
+        self.assertEqual(estimated_target_duration(longer_delay_target), 10)
+
+        tcp_target = TargetConfig(
+            name="delayed-tcp",
+            target="127.0.0.1",
+            timeout_seconds=3,
+            count=3,
+            minimum_delay_per_ping_seconds=5,
+            probe=ProbeConfig(type="tcp_ping", port=443),
+        )
+        self.assertEqual(estimated_target_duration(tcp_target), 20)
 
     def test_random_order_is_shuffled_once_at_startup(self) -> None:
         config = MonitorConfig(

@@ -6,7 +6,7 @@ import shutil
 from dataclasses import dataclass
 
 from ..models import ProbeConfig, Sample, Scalar, TargetConfig, base_tags, sample
-from .probe_common import latency_fields, resolved_ip
+from .probe_common import latency_fields, ping_time_limit, resolved_ip
 from ..process import run as run_process
 
 
@@ -66,10 +66,11 @@ class TcpProbe:
                 command,
                 capture_output=True,
                 text=True,
-                timeout=timeout * target_cfg.count
-                + target_cfg.minimum_delay_per_ping_seconds
-                * max(0, target_cfg.count - 1)
-                + 1,
+                timeout=ping_time_limit(
+                    timeout,
+                    target_cfg.count,
+                    target_cfg.minimum_delay_per_ping_seconds,
+                ),
                 check=False,
             )  # nosec B603
             output = result.stdout + result.stderr

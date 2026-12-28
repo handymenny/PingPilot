@@ -54,6 +54,7 @@ services:
   ping-monitor:
     build: .
     restart: unless-stopped
+    init: true
     cap_add:
       - NET_RAW
       - NET_ADMIN
@@ -68,6 +69,10 @@ docker compose up -d --build --force-recreate
 ```
 
 Do not add `privileged: true` by default. Begin with no extra capability for HTTP, DNS, and TCP checks; add only what testing shows is required for enabled ICMP or traceroute probes.
+
+## Init process
+
+Keep `init: true` in Compose, or pass `--init` to `docker run`. `mtr` and `tcpping` start child processes that can be left orphaned. The init process reaps them, so they do not pile up as zombies.
 
 ## InfluxDB connectivity
 

@@ -121,13 +121,21 @@ def _run_traceroute(target: TargetConfig, probe: TracerouteProbe) -> list[Sample
         except (KeyError, ValueError):
             continue
         loss_percent = float(loss_text)
-        mean = None if mean_text == "-" else float(mean_text)
-        minimum = None if best_text == "-" else float(best_text)
-        maximum = None if worst_text == "-" else float(worst_text)
+        ip = row["Ip"]
+        if ip == "???":
+            # a silent hop; without loss the row carries no information at all
+            if loss_percent < 100:
+                continue
+            ip = ""
+        # mtr prints 0.00 latencies for hops that never answered
+        answered = loss_percent < 100
+        mean = float(mean_text) if answered and mean_text != "-" else None
+        minimum = float(best_text) if answered and best_text != "-" else None
+        maximum = float(worst_text) if answered and worst_text != "-" else None
         probe_type = "traceroute_tcp" if probe.tcp else "traceroute_icmp"
         fields: dict[str, Scalar] = {
             "host": destination,
-            "ip": row["Ip"],
+            "ip": ip,
             "asn": row["Asn"],
             "loss_percent": loss_percent,
         }
@@ -137,7 +145,7 @@ def _run_traceroute(target: TargetConfig, probe: TracerouteProbe) -> list[Sample
             fields["latency_max_ms"] = maximum
         if mean is not None:
             fields["latency_mean_ms"] = mean
-        tags = base_tags(target, probe_type, row["Ip"])
+        tags = base_tags(target, probe_type, ip)
         tags["hop"] = str(hop)
         results.append(sample(tags, fields))
     return results

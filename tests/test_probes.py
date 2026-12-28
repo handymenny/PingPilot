@@ -250,6 +250,30 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][-1], "192.0.2.10")
         self.assertEqual(samples[0].fields["host"], "example.com")
 
+    def _traceroute(self, stdout: str):
+        result = type(
+            "MtrResult", (), {"stdout": stdout, "stderr": "", "returncode": 0}
+        )()
+        target = TargetConfig(name="trace", target="192.0.2.10")
+        with patch.object(traceroute.shutil, "which", return_value="mtr"), patch(
+            "monitoring.probes.traceroute.run_process", return_value=result
+        ):
+            return probes.probe_traceroute(
+                target, ProbeConfig(type="traceroute_icmp"), tcp=False
+            )
+
+    def test_traceroute_silent_hops_have_no_latency(self) -> None:
+        samples = self._traceroute(
+            "Hop,Ip,Asn,Loss%,Best,Avg,Wrst\n"
+            "1,???,AS???,100.00,0.00,0.00,0.00\n"
+            "2,???,AS???,0.00,0.00,0.00,0.00\n"
+        )
+
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0].fields["ip"], "")
+        self.assertEqual(samples[0].tags["resolved_ip"], "")
+        self.assertNotIn("latency_mean_ms", samples[0].fields)
+
     def test_dns_uses_kdig_query_time(self) -> None:
         result = type(
             "DnsResult",

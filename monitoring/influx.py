@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import ssl
 import urllib.error
 import urllib.parse
@@ -67,11 +68,14 @@ class InfluxV1:
             to_line_protocol(self.measurement, item) for item in samples
         ).encode("utf-8")
         params = {"db": self.database, "precision": "ns"}
-        if self.username:
-            params.update(u=self.username, p=self.password)
         endpoint = f"{self.url}/write?{urllib.parse.urlencode(params)}"
         require_http_url(endpoint)
         request = urllib.request.Request(endpoint, data=payload, method="POST")
+        if self.username:
+            # Sent up front: InfluxDB 2.x may not challenge with WWW-Authenticate
+            # (influxdata/influxdb#24219). Unredirected keeps it off other hosts.
+            token = base64.b64encode(f"{self.username}:{self.password}".encode())
+            request.add_unredirected_header("Authorization", f"Basic {token.decode()}")
         context = None
         if endpoint.startswith("https://") and not self.verify_tls:
             context = ssl.create_default_context()

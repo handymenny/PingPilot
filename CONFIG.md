@@ -48,6 +48,8 @@ targets: []
 
 PingPilot writes to `POST /write?db=<database>&precision=ns`. This works with InfluxDB 1.x and with InfluxDB 2.x only when its v1 compatibility API is configured.
 
+The username and password are sent in an HTTP Basic `Authorization` header with every write, so they do not appear in URLs. Use HTTPS to protect them in transit.
+
 Do not commit production credentials. Prefer a local untracked configuration file, Docker secrets, or another secrets-management mechanism.
 
 ### `global_config.ip_version`

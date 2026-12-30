@@ -9,18 +9,30 @@ from collections.abc import Sequence
 
 _active_processes: set[subprocess.Popen[str]] = set()
 _process_lock = threading.Lock()
+_TERMINATE_GRACE_SECONDS = 3.0
 
 
-def _terminate_process(process: subprocess.Popen[str]) -> None:
+def _signal_process(process: subprocess.Popen[str], sig: signal.Signals) -> None:
     if process.poll() is not None:
         return
     if os.name == "nt":
-        process.terminate()
+        if sig == signal.SIGTERM:
+            process.terminate()
+        else:
+            process.kill()
     else:
         try:
-            os.killpg(process.pid, signal.SIGTERM)
+            os.killpg(process.pid, sig)
         except ProcessLookupError:
             pass
+
+
+def _terminate_process(process: subprocess.Popen[str]) -> None:
+    _signal_process(process, signal.SIGTERM)
+
+
+def _kill_process(process: subprocess.Popen[str]) -> None:
+    _signal_process(process, signal.SIGKILL)
 
 
 def terminate_active_processes() -> None:
@@ -36,6 +48,17 @@ def install_shutdown_handler() -> None:
 
     signal.signal(signal.SIGTERM, handle_shutdown)
     signal.signal(signal.SIGINT, handle_shutdown)
+
+
+def _stop_process(
+    process: subprocess.Popen[str],
+) -> tuple[str | None, str | None]:
+    _terminate_process(process)
+    try:
+        return process.communicate(timeout=_TERMINATE_GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        _kill_process(process)
+        return process.communicate()
 
 
 def run(
@@ -71,8 +94,11 @@ def run(
         try:
             stdout, stderr = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            _terminate_process(process)
-            stdout, stderr = process.communicate()
+            _stop_process(process)
+            raise
+        except BaseException:
+            if process.poll() is None:
+                _stop_process(process)
             raise
     finally:
         with _process_lock:
